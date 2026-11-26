@@ -71,6 +71,9 @@ jest.mock('ai', () => ({
 }));
 
 jest.mock('../../../src/utils/providerAndModelUtils', () => ({
+  resolveFallbackProviders: jest.requireActual(
+    '../../../src/utils/providerAndModelUtils'
+  ).resolveFallbackProviders,
   extractMediaTypeArrayFromMessages: jest.fn().mockReturnValue([]),
   getSupportedProviderAndModelArray: jest
     .fn()

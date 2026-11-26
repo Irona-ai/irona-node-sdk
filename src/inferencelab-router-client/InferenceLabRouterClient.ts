@@ -11,6 +11,7 @@ import { logger } from '../utils/logger';
 import {
   extractMediaTypeArrayFromMessages,
   getSupportedProviderAndModelArray,
+  resolveFallbackProviders,
 } from '../utils/providerAndModelUtils';
 import { validateSchema } from '../utils/requestValidator';
 import { getTopKModels } from '../utils/topKModels';
@@ -108,29 +109,9 @@ export class InferenceLabRouterClient extends Base implements Router {
     }
   }
 
-  // Helper method to get fallback providers either from the request or defaults
+  // Shared default/gate-aware logic: utils/providerAndModelUtils.ts.
   private getFallbackProviders(body: ModelSelectPayload): ModelInfo[] {
-    // Default fallback_providers
-    let fallbackProviders: ModelInfo[] = [
-      { provider: 'openai', model: 'gpt-4o-mini' },
-      { provider: 'anthropic', model: 'claude-3-5-haiku-20241022' },
-    ];
-
-    // Use fallback_providers if they are provided in the request
-    if (body.fallbackModels && body.fallbackModels.length > 0) {
-      try {
-        fallbackProviders = body.fallbackModels.map(modelPayload => {
-          const [provider, ...modelParts] = modelPayload.split('/');
-          const model = modelParts.join('/');
-          return { provider, model };
-        });
-      } catch (error) {
-        logger.error(`Error parsing fallback models: ${error}`);
-        // Keep the default fallback providers if there's an error
-      }
-    }
-
-    return fallbackProviders;
+    return resolveFallbackProviders(body);
   }
 }
 

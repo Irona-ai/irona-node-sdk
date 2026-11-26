@@ -250,6 +250,13 @@ export function getActiveModelCatalog(
   return cache.ids;
 }
 
+/** Whether the catalog gate is on (MODEL_CATALOG_URL is not an opt-out value). */
+export function isModelCatalogActive(
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  return resolveModelCatalogSource(env).mode !== 'off';
+}
+
 /** Test hook: drop the cached catalog and any in-flight fetch. */
 export function resetModelCatalogCache(): void {
   cache = null;

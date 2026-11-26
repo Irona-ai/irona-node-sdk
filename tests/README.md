@@ -42,7 +42,7 @@ import '../../mocks/supported-models.mock';
 import '../../mocks/provider-utils.mock';
 
 // Then import your code
-import { IronlabsChatClient } from '../../../src/ironlabs-chat-client/IronlabsChatClient';
+import { InferenceLabChatClient } from '../../../src/inferencelab-chat-client/InferenceLabChatClient';
 ```
 
 ### 2. Use test helpers

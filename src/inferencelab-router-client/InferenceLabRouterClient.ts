@@ -5,6 +5,7 @@ import type { ModelSelectPayload } from '../schemas/modelSelect.schema';
 import { ModelSelectSchema } from '../schemas/modelSelect.schema';
 import { doesModelSupportMediaTypes } from '../supported_models';
 import type { Config } from '../types';
+import { missingApiKeyMessage, resolveApiKey } from '../utils/apiKey';
 import { SUPPORTED_MODELS_DEFAULT_URL } from '../utils/constants';
 import { logger } from '../utils/logger';
 import {
@@ -19,17 +20,21 @@ export { ModelInfo, ModelSelectResponse };
 
 const resources = '';
 
-export class IronlabsRouterClient extends Base implements Router {
+export class InferenceLabRouterClient extends Base implements Router {
+  private readonly configApiKey?: string;
+
   constructor(config: Config) {
     super(config);
+    this.configApiKey = config.apiKey;
   }
 
   async modelSelect(body: ModelSelectPayload): Promise<ModelSelectResponse> {
-    const apiKey = process.env.IRONLABS_AI_API_KEY ?? '';
-    if (!apiKey) {
-      throw new MissingApiKeyError(
-        'The IRONLABS_AI_API_KEY environment variable is missing or empty. Please ensure that the IRONLABS_AI_API_KEY is set in the environment variables.'
-      );
+    // config.apiKey first, then INFERENCELAB_KEY and its fallbacks. Before
+    // 3.0.0 this read only IRONLABS_AI_API_KEY, so a key passed via
+    // config.apiKey (or set as IRONLABS_API_KEY) failed here.
+    const { apiKey } = resolveApiKey(this.configApiKey);
+    if (apiKey === '') {
+      throw new MissingApiKeyError(missingApiKeyMessage());
     }
     const validationResult = validateSchema(ModelSelectSchema, body);
     if (!validationResult.success) {
@@ -56,7 +61,7 @@ export class IronlabsRouterClient extends Base implements Router {
     // Single model optimization - skip API call if only one model provided
     if (body.models.length === 1) {
       logger.info(
-        `[IronlabsRouterClient][modelSelect] Single model provided, skip-API call, returning directly: ${body.models[0]}`
+        `[InferenceLabRouterClient][modelSelect] Single model provided, skip-API call, returning directly: ${body.models[0]}`
       );
       return {
         providers: [mediaSupportedProviderAndModelArray[0]],
@@ -128,3 +133,6 @@ export class IronlabsRouterClient extends Base implements Router {
     return fallbackProviders;
   }
 }
+
+/** @deprecated Renamed to `InferenceLabRouterClient` in 3.0.0. */
+export { InferenceLabRouterClient as IronlabsRouterClient };

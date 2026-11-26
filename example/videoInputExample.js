@@ -1,4 +1,4 @@
-const { IronaAI } = require('../src/index');
+const { InferenceLab } = require('../src/index');
 const fs = require('fs');
 
 const commonBody = {
@@ -41,7 +41,7 @@ function encodeVideoToBase64(videoPath) {
 }
 
 async function modelSelectTest() {
-  const sdkClient = await IronaAI.createInstance();
+  const sdkClient = await InferenceLab.createInstance();
   try {
     const modelResponse = await sdkClient.modelSelect({
       ...commonBody,
@@ -57,7 +57,7 @@ async function modelSelectTest() {
 
 // CASE 1: Video input via URL (streaming)
 async function runVideoUrlExample() {
-  const sdkClient = await IronaAI.createInstance();
+  const sdkClient = await InferenceLab.createInstance();
   try {
     const { provider, model, response } = await sdkClient.completions.create({
       ...commonBody,
@@ -89,7 +89,7 @@ async function runBase64VideoExample() {
   }
 
   const base64Video = encodeVideoToBase64(videoPath);
-  const sdkClient = await IronaAI.createInstance();
+  const sdkClient = await InferenceLab.createInstance();
   try {
     const { provider, model, response } = await sdkClient.completions.create({
       ...commonBody,

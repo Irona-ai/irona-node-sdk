@@ -82,11 +82,11 @@ npm run eg-test   # Builds, links locally, and tests without publishing
 
 ### Core Components
 
-**IronaAI** (`src/index.ts`): Main SDK export. Uses async factory pattern — must be instantiated via `IronaAI.createInstance(config)`, not `new`. Validates API key (must start with `sk_`), loads supported models from external Gist (with retries), resolves optional gateway config. Exposes `modelSelect()` and `completions.create()`.
+**InferenceLab** (`src/index.ts`): Main SDK export (`IronLabs`, `IronlabsAI`, `IronaAI` are deprecated aliases). Uses async factory pattern — must be instantiated via `InferenceLab.createInstance(config)`, not `new`. Validates API key (must start with `sk_`, resolved in `src/utils/apiKey.ts`), loads supported models from external Gist (with retries), loads the InferenceLab model catalog gate (`src/model_catalog.ts`, on by default, `MODEL_CATALOG_URL=off` disables), resolves optional gateway config. Exposes `modelSelect()` and `completions.create()`.
 
-**IronaRouterClient** (`src/irona-router-client/`): Calls Irona's routing API to select the optimal model based on criteria (cost, latency, performance). Validates payloads with Zod schemas, filters models by media type support (images, PDFs), returns fallback providers on error.
+**InferenceLabRouterClient** (`src/inferencelab-router-client/`): Calls InferenceLab's routing API to select the optimal model based on criteria (cost, latency, performance). Validates payloads with Zod schemas, filters models by media type support (images, PDFs), returns fallback providers on error.
 
-**IronaChatClient** (`src/irona-chat-client/IronaChatClient.ts`): Executes LLM calls via Vercel AI SDK. Handles streaming/non-streaming completions, retry logic with fallback chain, web search grounding (Google, OpenAI), reasoning effort config, and function calling/tools. Supports providers: OpenAI, Anthropic, Google, Mistral, Perplexity, TogetherAI, xAI.
+**InferenceLabChatClient** (`src/inferencelab-chat-client/InferenceLabChatClient.ts`): Executes LLM calls via Vercel AI SDK. Handles streaming/non-streaming completions, retry logic with fallback chain, web search grounding (Google, OpenAI), reasoning effort config, and function calling/tools. Supports providers: OpenAI, Anthropic, Google, Mistral, Perplexity, TogetherAI, xAI.
 
 ### Gateway Support
 
@@ -94,7 +94,7 @@ Optional OpenAI-compatible gateway routing (e.g., OpenRouter). When configured, 
 
 ### Key Patterns
 
-- **Factory initialization**: `IronaAI.createInstance()` — async, loads model data before construction
+- **Factory initialization**: `InferenceLab.createInstance()` — async, loads model data before construction
 - **Fallback chain**: Primary model → fallbacks in sequence on failure
 - **Media filtering**: Models validated for required media type support before routing
 - **Provider abstraction**: Vercel AI SDK (`ai` package) as unified interface across all providers
@@ -112,7 +112,8 @@ Zod schemas in `src/schemas/` validate all request payloads:
 
 - `MissingApiKeyError` — invalid or missing API keys
 - `BadRequestError` — schema validation failures
-- `UnsupportedModelError` — unsupported model requested
+- `UnsupportedModelError` — unsupported model requested (or not in the model catalog)
+- `ModelCatalogError` — catalog gate on but the catalog could not be loaded (fails closed)
 
 ## Testing
 
@@ -133,7 +134,9 @@ Mock utilities provide pre-configured scenarios — see `tests/README.md` for fu
 
 ## Environment Variables
 
-Required: `IRONAAI_API_KEY` (must start with `sk_`)
+Required: `INFERENCELAB_KEY` (must start with `sk_`). Fallbacks, in order: `INFERENCELAB_API_KEY`, then deprecated `IRONLABS_API_KEY`, `IRONLABS_AI_API_KEY`, `IRONAAI_API_KEY` (one-time warning).
+
+Model catalog gate: `MODEL_CATALOG_URL` (unset = prod with staging fallback; `off` disables; URL = only that URL), `MODEL_CATALOG_TTL_SECONDS` (default 3600). Unit tests set `MODEL_CATALOG_URL=off` in `tests/setup.ts`.
 
 Provider keys (optional, one per provider used): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `MISTRAL_API_KEY`, `PPLX_API_KEY`, `TOGETHER_API_KEY`
 

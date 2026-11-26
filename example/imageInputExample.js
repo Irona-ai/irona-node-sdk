@@ -1,4 +1,4 @@
-const { IronaAI } = require('ironlabsai');
+const { InferenceLab } = require('inferencelab');
 const fs = require('fs');
 
 const body = {
@@ -35,7 +35,7 @@ function encodeImageToBase64WithMime(filePath) {
 }
 
 async function modelSelectTest() {
-  const sdkClient = await IronaAI.createInstance();
+  const sdkClient = await InferenceLab.createInstance();
   try {
     // Select a model
     const modelResponse = await sdkClient.modelSelect(body);
@@ -47,7 +47,7 @@ async function modelSelectTest() {
 }
 
 async function CompletionsTest(body) {
-  const sdkClient = await IronaAI.createInstance({
+  const sdkClient = await InferenceLab.createInstance({
     fallbackModels: ['openai/gpt-4o-mini'],
   });
   try {

@@ -1,6 +1,36 @@
 # Changelog
 
-All notable changes to `ironlabs` (previously `ironlabsai`, originally `ironaai`) are documented here. This project loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+All notable changes to `inferencelab` (previously `ironlabs`, before that `ironlabsai`, originally `ironaai`) are documented here. This project loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## 3.0.0 — unreleased
+
+Major version: the npm package is renamed, and the SDK now refuses models outside the InferenceLab model catalog by default (models that 2.x accepted can now throw `UnsupportedModelError`).
+
+### Changed: package renamed `ironlabs` → `inferencelab`
+
+```bash
+npm uninstall ironlabs
+npm install inferencelab
+```
+
+- **New canonical export** `InferenceLab` (named and default export). `IronLabs`, `IronlabsAI` and `IronaAI` stay as deprecated aliases of the same class.
+- **API key env var** is now `INFERENCELAB_KEY`. Lookup order: `config.apiKey`, `INFERENCELAB_KEY`, `INFERENCELAB_API_KEY`, `IRONLABS_API_KEY`, `IRONLABS_AI_API_KEY`, `IRONAAI_API_KEY`. The three IRONLABS*\* / IRONAAI*\* names still work and log a one-time deprecation warning. Error messages name `INFERENCELAB_KEY`.
+- Internal classes renamed: `IronlabsChatClient` → `InferenceLabChatClient` (`src/inferencelab-chat-client/`), `IronlabsRouterClient` → `InferenceLabRouterClient` (`src/inferencelab-router-client/`), with the old names kept as deprecated aliases. `IRONLABS_AI_API_KEY_PREFIX` → `INFERENCELAB_API_KEY_PREFIX` (old name kept).
+- The routing endpoint (`irona-ai--model-select.modal.run`) is unchanged.
+
+### Added: InferenceLab model catalog gate (on by default)
+
+The SDK now accepts only models in the InferenceLab model catalog (Studio's `GET /api/v1/models`), matched by `provider/model` id or OpenRouter identifier. Controlled by `MODEL_CATALOG_URL`:
+
+- unset: `https://studio.inferencelab.co/api/v1/models`, falling back to `https://stg-studio.inferencelab.co/api/v1/models` while production answers non-200. The fallback will be removed once production is public.
+- a URL: that URL only, no fallback.
+- `off` / `false` / `0` / `none`: gate disabled (2.x behaviour, for self-hosted setups).
+
+Fails closed: if the gate is on and no catalog loads, `createInstance` throws `ModelCatalogError` (now exported). The catalog is cached in-process for `MODEL_CATALOG_TTL_SECONDS` (default 3600); concurrent loads share one request, and a failed refresh keeps the previous catalog.
+
+### Fixed: `modelSelect` ignored `config.apiKey`
+
+The default router's `modelSelect` read only the `IRONLABS_AI_API_KEY` env var, so clients created with `config.apiKey` (or with `IRONLABS_API_KEY` set) failed with `MissingApiKeyError` on model selection. It now uses the same resolution as client creation (`config.apiKey` first, then the env vars above).
 
 ## 2.1.4 — 2026-07-13
 

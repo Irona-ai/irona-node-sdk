@@ -1,4 +1,4 @@
-const { IronaAI } = require('ironlabsai');
+const { InferenceLab } = require('inferencelab');
 
 const body = {
   messages: [
@@ -27,7 +27,7 @@ const body = {
 };
 
 async function modelSelectTest() {
-  const sdkClient = await IronaAI.createInstance();
+  const sdkClient = await InferenceLab.createInstance();
   try {
     // Select a model
     const modelResponse = await sdkClient.modelSelect(body);
@@ -41,7 +41,7 @@ async function modelSelectTest() {
 }
 
 async function CompletionsTest() {
-  const sdkClient = await IronaAI.createInstance({
+  const sdkClient = await InferenceLab.createInstance({
     fallbackModels: ['openai/gpt-4o-mini'],
   });
   try {

@@ -1,4 +1,5 @@
 import { UnsupportedModelError } from '../errors';
+import { getActiveModelCatalog } from '../model_catalog';
 import type { MessagePayload, ModelPayload } from '../schemas/common.schema';
 import { isSupportedModel } from '../supported_models';
 
@@ -14,7 +15,11 @@ export function validateAndGetProviderAndModel(modelPayload: ModelPayload) {
   const [provider, ...modelParts] = modelPayload.split('/');
   const model = modelParts.join('/');
   if (!isSupportedModel(provider, model)) {
-    throw new UnsupportedModelError(`${provider}/${model} is not supported.`);
+    throw new UnsupportedModelError(
+      getActiveModelCatalog() !== null
+        ? `${provider}/${model} is not supported: it is not in the InferenceLab model catalog (set MODEL_CATALOG_URL=off to disable the catalog gate).`
+        : `${provider}/${model} is not supported.`
+    );
   }
   return { provider, model };
 }

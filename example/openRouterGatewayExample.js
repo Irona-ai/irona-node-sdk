@@ -1,5 +1,5 @@
 /**
- * Example: Using OpenRouter as a gateway with the IronaAI SDK
+ * Example: Using OpenRouter as a gateway with the InferenceLab SDK
  *
  * OpenRouter acts as a unified gateway to 200+ models across providers.
  * When configured, all LLM calls route through OpenRouter instead of
@@ -12,9 +12,9 @@
  *  - Web search through gateway
  *  - Streaming through gateway
  *
- * Requires: OPENROUTER_API_KEY and IRONAAI_API_KEY set in environment or .env
+ * Requires: OPENROUTER_API_KEY and INFERENCELAB_KEY set in environment or .env
  */
-const { IronaAI } = require('ironlabsai');
+const { InferenceLab } = require('inferencelab');
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 
@@ -22,8 +22,8 @@ const { IronaAI } = require('ironlabsai');
 async function allThroughGateway() {
   console.log('\n=== All Traffic Through OpenRouter ===');
 
-  const sdk = await IronaAI.createInstance({
-    apiKey: process.env.IRONAAI_API_KEY,
+  const sdk = await InferenceLab.createInstance({
+    apiKey: process.env.INFERENCELAB_KEY,
     gateway: {
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,
@@ -44,8 +44,8 @@ async function allThroughGateway() {
 async function hybridRouting() {
   console.log('\n=== Hybrid Routing (Direct + Gateway) ===');
 
-  const sdk = await IronaAI.createInstance({
-    apiKey: process.env.IRONAAI_API_KEY,
+  const sdk = await InferenceLab.createInstance({
+    apiKey: process.env.INFERENCELAB_KEY,
     gateway: {
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,
@@ -81,8 +81,8 @@ async function hybridRouting() {
 async function reasoningThroughGateway() {
   console.log('\n=== Reasoning Effort Through OpenRouter ===');
 
-  const sdk = await IronaAI.createInstance({
-    apiKey: process.env.IRONAAI_API_KEY,
+  const sdk = await InferenceLab.createInstance({
+    apiKey: process.env.INFERENCELAB_KEY,
     gateway: {
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,
@@ -109,8 +109,8 @@ async function reasoningThroughGateway() {
 async function searchThroughGateway() {
   console.log('\n=== Web Search Through OpenRouter ===');
 
-  const sdk = await IronaAI.createInstance({
-    apiKey: process.env.IRONAAI_API_KEY,
+  const sdk = await InferenceLab.createInstance({
+    apiKey: process.env.INFERENCELAB_KEY,
     gateway: {
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,
@@ -132,8 +132,8 @@ async function searchThroughGateway() {
 async function streamingThroughGateway() {
   console.log('\n=== Streaming Through OpenRouter ===');
 
-  const sdk = await IronaAI.createInstance({
-    apiKey: process.env.IRONAAI_API_KEY,
+  const sdk = await InferenceLab.createInstance({
+    apiKey: process.env.INFERENCELAB_KEY,
     gateway: {
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,
@@ -165,8 +165,8 @@ async function streamingThroughGateway() {
 async function multiModelWithFallbacks() {
   console.log('\n=== Multi-Model + Fallbacks Through OpenRouter ===');
 
-  const sdk = await IronaAI.createInstance({
-    apiKey: process.env.IRONAAI_API_KEY,
+  const sdk = await InferenceLab.createInstance({
+    apiKey: process.env.INFERENCELAB_KEY,
     gateway: {
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,

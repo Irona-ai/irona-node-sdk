@@ -41,3 +41,20 @@ export class UnsupportedModelError extends Error {
     }
   }
 }
+
+/**
+ * The InferenceLab model catalog gate is on but the catalog could not be
+ * loaded. The SDK fails closed: it never falls back to an ungated model list.
+ */
+export class ModelCatalogError extends Error {
+  constructor(message = 'The InferenceLab model catalog could not be loaded') {
+    super(message);
+    this.name = 'ModelCatalogError';
+
+    Object.setPrototypeOf(this, ModelCatalogError.prototype);
+
+    if (typeof Error.captureStackTrace === 'function') {
+      Error.captureStackTrace(this, ModelCatalogError);
+    }
+  }
+}

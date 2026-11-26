@@ -1,15 +1,17 @@
 import { MissingApiKeyError } from './errors';
-import { IronlabsChatClient } from './ironlabs-chat-client/IronlabsChatClient';
-import type { CompletionsResponse } from './ironlabs-chat-client/IronlabsChatClient';
-import type { ModelSelectResponse } from './ironlabs-router-client/IronlabsRouterClient';
+import { InferenceLabChatClient } from './inferencelab-chat-client/InferenceLabChatClient';
+import type { CompletionsResponse } from './inferencelab-chat-client/InferenceLabChatClient';
+import type { ModelSelectResponse } from './inferencelab-router-client/InferenceLabRouterClient';
+import { ensureModelCatalog } from './model_catalog';
 import { createRouter } from './router/factory';
 import type { Router } from './router/types';
 import type { CompletionsPayload } from './schemas/completions.schema';
 import type { ModelSelectPayload } from './schemas/modelSelect.schema';
 import { updateProvidersFromGist } from './supported_models';
 import type { Config, GatewayConfig } from './types';
+import { missingApiKeyMessage, resolveApiKey } from './utils/apiKey';
 import {
-  IRONLABS_AI_API_KEY_PREFIX,
+  INFERENCELAB_API_KEY_PREFIX,
   DEFAULT_BASE_URL,
   LLM_GATEWAY_DEFAULT_BASE_URL,
   OPENROUTER_DEFAULT_BASE_URL,
@@ -21,40 +23,19 @@ import { detectGatewayTypeFromUrl } from './utils/gatewayType';
 import { logger } from './utils/logger';
 require('dotenv').config();
 
-// Aliases for prior package names — keep these for migration code paths.
-export class IronlabsAI {
+export class InferenceLab {
   private static providersLoadedPromise: Promise<void> | null = null;
-  private ironlabsRouter: Router;
-  private llmChatService: IronlabsChatClient;
+  private router: Router;
+  private llmChatService: InferenceLabChatClient;
   private constructor(config: Config = {}) {
-    // Check for API key — accepts IRONLABS_API_KEY (preferred), legacy IRONLABS_AI_API_KEY,
-    // and IRONAAI_API_KEY (oldest). Older names log a deprecation warning on use.
-    const apiKey =
-      config.apiKey ??
-      process.env.IRONLABS_API_KEY ??
-      process.env.IRONLABS_AI_API_KEY ??
-      process.env.IRONAAI_API_KEY ??
-      '';
-    const hasPrimaryKey =
-      (config.apiKey ?? '') !== '' ||
-      (process.env.IRONLABS_API_KEY ?? '') !== '';
-    const hasDeprecatedKey =
-      (process.env.IRONLABS_AI_API_KEY ?? '') !== '' ||
-      (process.env.IRONAAI_API_KEY ?? '') !== '';
-    if (!hasPrimaryKey && hasDeprecatedKey) {
-      logger.warn(
-        'IRONLABS_AI_API_KEY / IRONAAI_API_KEY are deprecated. Set IRONLABS_API_KEY instead.'
-      );
+    // config.apiKey, then INFERENCELAB_KEY and its fallbacks (see
+    // utils/apiKey.ts). Legacy IRONLABS_* / IRONAAI_* names log a one-time
+    // deprecation warning.
+    const { apiKey } = resolveApiKey(config.apiKey);
+    if (apiKey === '') {
+      throw new MissingApiKeyError(missingApiKeyMessage());
     }
-    if (!apiKey) {
-      throw new MissingApiKeyError(
-        "The API key is missing. Please provide the API key either through the 'IRONLABS_API_KEY' environment variable or the 'config.apiKey' property."
-      );
-    }
-    if (
-      typeof apiKey !== 'string' ||
-      !apiKey.startsWith(IRONLABS_AI_API_KEY_PREFIX)
-    ) {
+    if (!apiKey.startsWith(INFERENCELAB_API_KEY_PREFIX)) {
       throw new MissingApiKeyError(
         "The provided API key is invalid. Please generate a new key at 'https://app.ironlabs.ai/dashboard/api-keys'."
       );
@@ -62,22 +43,28 @@ export class IronlabsAI {
 
     const normalizedConfig: Config = {
       ...config,
+      apiKey,
       baseUrl: config?.baseUrl ?? DEFAULT_BASE_URL,
       gateway: this.resolveGatewayConfig(config.gateway),
     };
 
-    this.ironlabsRouter = createRouter(normalizedConfig);
-    this.llmChatService = new IronlabsChatClient(
+    this.router = createRouter(normalizedConfig);
+    this.llmChatService = new InferenceLabChatClient(
       normalizedConfig,
-      this.ironlabsRouter
+      this.router
     );
   }
 
   // Static factory method to handle async initialization
-  public static async createInstance(config: Config = {}): Promise<IronlabsAI> {
-    IronlabsAI.providersLoadedPromise ??= this.ensureProvidersLoaded();
-    await IronlabsAI.providersLoadedPromise;
-    return new IronlabsAI(config);
+  public static async createInstance(
+    config: Config = {}
+  ): Promise<InferenceLab> {
+    InferenceLab.providersLoadedPromise ??= this.ensureProvidersLoaded();
+    await InferenceLab.providersLoadedPromise;
+    // Model catalog gate (on by default; MODEL_CATALOG_URL=off disables it).
+    // Fails closed: throws ModelCatalogError if the catalog can't be loaded.
+    await ensureModelCatalog();
+    return new InferenceLab(config);
   }
 
   private static async ensureProvidersLoaded(
@@ -123,7 +110,7 @@ export class IronlabsAI {
     }
 
     throw new Error(
-      'Cannot instantiate IronlabsAI as it failed to load Supported Models details from Gist after multiple attempts. Please provide correct value of environment key SUPPORTED_MODELS_URL or leave it undefined.'
+      'Cannot instantiate InferenceLab as it failed to load Supported Models details from Gist after multiple attempts. Please provide correct value of environment key SUPPORTED_MODELS_URL or leave it undefined.'
     );
   }
 
@@ -160,7 +147,7 @@ export class IronlabsAI {
     // OPENROUTER_API_KEY and LLM_GATEWAY_API_KEY set doesn't end up sending an
     // OpenRouter key to LLM Gateway (or vice versa). `detectGatewayTypeFromUrl`
     // is the single source of truth for which gateway a base URL points at —
-    // used here AND in IronlabsChatClient.
+    // used here AND in InferenceLabChatClient.
     const gatewayType = detectGatewayTypeFromUrl(gatewayBaseUrl);
     const gatewayApiKey =
       configuredGateway?.apiKey ??
@@ -264,25 +251,49 @@ export class IronlabsAI {
     };
   }
 
-  public modelSelect(body: ModelSelectPayload): Promise<ModelSelectResponse> {
-    return this.ironlabsRouter.modelSelect(body);
+  public async modelSelect(
+    body: ModelSelectPayload
+  ): Promise<ModelSelectResponse> {
+    // Refreshes the model catalog only when its TTL has expired.
+    await ensureModelCatalog();
+    return this.router.modelSelect(body);
   }
 
   public completions = {
-    create: (body: CompletionsPayload): Promise<CompletionsResponse> => {
+    create: async (body: CompletionsPayload): Promise<CompletionsResponse> => {
+      await ensureModelCatalog();
       return this.llmChatService.completions(body);
     },
   };
 }
 
-/**
- * Canonical export — matches the `ironlabs` package name (v2.0.0+).
- */
-export { IronlabsAI as IronLabs };
+export default InferenceLab;
+
+export { ModelCatalogError } from './errors';
+export {
+  MissingApiKeyError,
+  BadRequestError,
+  UnsupportedModelError,
+} from './errors';
+export type { Config, GatewayConfig } from './types';
+export type { CompletionsPayload } from './schemas/completions.schema';
+export type { ModelSelectPayload } from './schemas/modelSelect.schema';
+export type { CompletionsResponse, ModelSelectResponse };
 
 /**
- * @deprecated Use `IronLabs` instead. This alias is kept for backwards
- * compatibility with the old `ironaai` / `ironlabsai` packages and will be
- * removed in a future major version.
+ * @deprecated Use `InferenceLab` instead. `IronLabs` was the canonical export
+ * of the `ironlabs` package (2.x) and will be removed in a future major.
  */
-export { IronlabsAI as IronaAI };
+export { InferenceLab as IronLabs };
+
+/**
+ * @deprecated Use `InferenceLab` instead. Kept for code written against the
+ * `ironlabsai` package and will be removed in a future major.
+ */
+export { InferenceLab as IronlabsAI };
+
+/**
+ * @deprecated Use `InferenceLab` instead. Kept for code written against the
+ * original `ironaai` package and will be removed in a future major.
+ */
+export { InferenceLab as IronaAI };

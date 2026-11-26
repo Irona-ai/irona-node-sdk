@@ -3,7 +3,7 @@ import '../../mocks/ai-sdk.mock';
 import '../../mocks/supported-models.mock';
 import '../../mocks/provider-utils.mock';
 
-import { IronlabsChatClient } from '../../../src/ironlabs-chat-client/IronlabsChatClient';
+import { InferenceLabChatClient } from '../../../src/inferencelab-chat-client/InferenceLabChatClient';
 import type { Config } from '../../../src/types';
 import {
   mockGenerateText,
@@ -21,7 +21,7 @@ import {
 } from '../../utils/test-helpers';
 
 describe('Single Model Completions', () => {
-  let client: IronlabsChatClient;
+  let client: InferenceLabChatClient;
   let mockRouter: ReturnType<typeof createMockRouterClient>;
 
   beforeEach(() => {
@@ -33,7 +33,7 @@ describe('Single Model Completions', () => {
 
     mockRouter = createMockRouterClient();
     const config: Config = { apiKey: 'test-api-key' };
-    client = new IronlabsChatClient(config, mockRouter);
+    client = new InferenceLabChatClient(config, mockRouter);
   });
 
   describe('Router Bypass', () => {

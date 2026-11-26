@@ -1,3 +1,9 @@
+// The InferenceLab model catalog gate is on by default and would fetch the
+// catalog over the network. Unit tests run with it off; the gate's own tests
+// (tests/unit/utils/modelCatalog.test.ts) turn it on per test with a mocked
+// axios.
+process.env.MODEL_CATALOG_URL = 'off';
+
 // Global test setup
 beforeEach(() => {
   // Reset modules between tests to ensure clean state

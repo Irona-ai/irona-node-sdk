@@ -55,7 +55,7 @@ import type { ReasoningEffort } from '../utils/reasoningConfig';
 import { validateSchema } from '../utils/requestValidator';
 export { CompletionsResponse };
 
-export class IronlabsChatClient {
+export class InferenceLabChatClient {
   // Media types the @ai-sdk/openai adapter accepts natively for file parts.
   // Everything outside this set causes the adapter to throw before the HTTP
   // request is made, so we fall back to embedding the content as a text part.
@@ -87,7 +87,7 @@ export class IronlabsChatClient {
 
   constructor(
     private readonly config: Config,
-    private readonly ironaRouter: Router
+    private readonly router: Router
   ) {
     this.gatewayProvider = this.createGatewayProvider(this.config.gateway);
     this.gatewayType = detectGatewayTypeFromUrl(this.config.gateway?.baseUrl);
@@ -137,7 +137,7 @@ export class IronlabsChatClient {
 
     if (hasVideoParts && !this.isLLMGateway() && openRouterFallbackKey === '') {
       logger.warn(
-        '[IronlabsChatClient] Video input detected but no OPENROUTER_API_KEY — video may not be supported by the configured provider.'
+        '[InferenceLabChatClient] Video input detected but no OPENROUTER_API_KEY — video may not be supported by the configured provider.'
       );
     }
 
@@ -163,7 +163,7 @@ export class IronlabsChatClient {
         );
       }
       logger.info(
-        `[IronlabsChatClient][completions] Messages contain file parts (${fileMediaTypes.join(', ')}). ${routingInfo.join(', ')}.`
+        `[InferenceLabChatClient][completions] Messages contain file parts (${fileMediaTypes.join(', ')}). ${routingInfo.join(', ')}.`
       );
     }
 
@@ -186,7 +186,7 @@ export class IronlabsChatClient {
     let attemptNumber = 1;
     for (const { provider, model } of modelPriorityQueue) {
       logger.info(
-        `[IronlabsChatClient][completions] Attempt ${attemptNumber}: Invoking chat completions with provider: ${provider}, model: ${model}`
+        `[InferenceLabChatClient][completions] Attempt ${attemptNumber}: Invoking chat completions with provider: ${provider}, model: ${model}`
       );
       try {
         const supportsWebSearch = doesModelSupportWebSearch(provider, model);
@@ -202,12 +202,12 @@ export class IronlabsChatClient {
           hasVideoParts
         );
         logger.info(
-          `[IronlabsChatClient][completions] Attempt ${attemptNumber}: Successfully executed chat completions with provider: ${provider}, model: ${model}`
+          `[InferenceLabChatClient][completions] Attempt ${attemptNumber}: Successfully executed chat completions with provider: ${provider}, model: ${model}`
         );
         return response; // Return on first success
       } catch (error) {
         logger.error(
-          `\n[IronlabsChatClient][completions] Attempt ${attemptNumber}: Error with ${provider}/${model}: ${
+          `\n[InferenceLabChatClient][completions] Attempt ${attemptNumber}: Error with ${provider}/${model}: ${
             (error as Error).message
           }`
         );
@@ -218,7 +218,7 @@ export class IronlabsChatClient {
     if (openRouterFallbackKey !== '' && modelPriorityQueue.length > 0) {
       const { provider: orProvider, model: orModel } = modelPriorityQueue[0];
       logger.info(
-        `[IronlabsChatClient][completions] All attempts failed. Attempting OpenRouter fallback for ${orProvider}/${orModel}`
+        `[InferenceLabChatClient][completions] All attempts failed. Attempting OpenRouter fallback for ${orProvider}/${orModel}`
       );
       try {
         const supportsWebSearch = doesModelSupportWebSearch(
@@ -235,12 +235,12 @@ export class IronlabsChatClient {
         );
       } catch (fallbackErr) {
         logger.error(
-          `[IronlabsChatClient][completions] OpenRouter fallback also failed: ${(fallbackErr as Error).message}`
+          `[InferenceLabChatClient][completions] OpenRouter fallback also failed: ${(fallbackErr as Error).message}`
         );
       }
     }
     throw new Error(
-      `[IronlabsChatClient][completions] All attempts to process the completions request failed. Please verify the providers and models in your configuration.`
+      `[InferenceLabChatClient][completions] All attempts to process the completions request failed. Please verify the providers and models in your configuration.`
     );
   }
 
@@ -609,7 +609,7 @@ export class IronlabsChatClient {
               }
             } catch (err) {
               logger.error(
-                `[IronlabsChatClient][completions][invokeChatCompletions] Stream failed for ${provider}/${model}: ${err}`
+                `[InferenceLabChatClient][completions][invokeChatCompletions] Stream failed for ${provider}/${model}: ${err}`
               );
               // Only attempt the OR fallback if no text has been delivered yet.
               // Mid-stream recovery after real text would produce interleaved
@@ -622,7 +622,7 @@ export class IronlabsChatClient {
                 textChunkCount === 0
               ) {
                 logger.info(
-                  `[IronlabsChatClient][completions][invokeChatCompletions] Attempting OpenRouter fallback for ${provider}/${model}`
+                  `[InferenceLabChatClient][completions][invokeChatCompletions] Attempting OpenRouter fallback for ${provider}/${model}`
                 );
                 try {
                   const fallback = await doOpenRouterFallback(
@@ -636,7 +636,7 @@ export class IronlabsChatClient {
                   return;
                 } catch (fallbackErr) {
                   logger.error(
-                    `[IronlabsChatClient][completions][invokeChatCompletions] OpenRouter fallback also failed for ${provider}/${model}: ${(fallbackErr as Error).message}`
+                    `[InferenceLabChatClient][completions][invokeChatCompletions] OpenRouter fallback also failed for ${provider}/${model}: ${(fallbackErr as Error).message}`
                   );
                 }
               }
@@ -677,7 +677,7 @@ export class IronlabsChatClient {
           };
         } catch (error) {
           logger.error(
-            `[IronlabsChatClient] Non-stream request failed for ${provider}/${model}: ${error}`
+            `[InferenceLabChatClient] Non-stream request failed for ${provider}/${model}: ${error}`
           );
           throw error;
         }
@@ -736,7 +736,7 @@ export class IronlabsChatClient {
               (part.data.startsWith('https://') ||
                 part.data.startsWith('http://'))
             ) {
-              IronlabsChatClient.assertHttpsUrl(part.data);
+              InferenceLabChatClient.assertHttpsUrl(part.data);
               const res = await fetch(part.data);
               if (!res.ok) {
                 throw new Error(
@@ -744,7 +744,9 @@ export class IronlabsChatClient {
                 );
               }
               if (
-                !IronlabsChatClient.OPENAI_NATIVE_FILE_RE.test(part.mediaType)
+                !InferenceLabChatClient.OPENAI_NATIVE_FILE_RE.test(
+                  part.mediaType
+                )
               ) {
                 return { type: 'text' as const, text: await res.text() };
               }
@@ -755,7 +757,7 @@ export class IronlabsChatClient {
             }
 
             if (part.type === 'document' && part.source.type === 'url') {
-              IronlabsChatClient.assertHttpsUrl(part.source.url);
+              InferenceLabChatClient.assertHttpsUrl(part.source.url);
               const res = await fetch(part.source.url);
               if (!res.ok) {
                 throw new Error(
@@ -1082,12 +1084,12 @@ export class IronlabsChatClient {
 
   private async selectBestModel(body: CompletionsPayload) {
     logger.info(
-      `[IronlabsChatClient][selectBestModel] Models provided: ${
+      `[InferenceLabChatClient][selectBestModel] Models provided: ${
         body.models?.length || 0
       }, calling model-select endpoint`
     );
     try {
-      const response = await this.ironaRouter.modelSelect(
+      const response = await this.router.modelSelect(
         this.extractModelSelectPayloadFromCompletionsPayload(body)
       );
 
@@ -1095,7 +1097,7 @@ export class IronlabsChatClient {
       // Not using fallbacks here to remove duplicacy as they are added in model priority queue
       if (response.error !== null && response.error !== undefined) {
         logger.warn(
-          `[IronlabsChatClient][selectBestModel][IronaML] Model selection error: ${JSON.stringify(
+          `[InferenceLabChatClient][selectBestModel][router] Model selection error: ${JSON.stringify(
             response.error,
             null,
             2
@@ -1107,7 +1109,7 @@ export class IronlabsChatClient {
       return response.providers[0];
     } catch (error) {
       logger.error(
-        `[IronlabsChatClient][selectBestModel] Model selection error: ${
+        `[InferenceLabChatClient][selectBestModel] Model selection error: ${
           (error as Error).message
         }`
       );
@@ -1189,3 +1191,6 @@ export class IronlabsChatClient {
     return apiKey;
   }
 }
+
+/** @deprecated Renamed to `InferenceLabChatClient` in 3.0.0. */
+export { InferenceLabChatClient as IronlabsChatClient };

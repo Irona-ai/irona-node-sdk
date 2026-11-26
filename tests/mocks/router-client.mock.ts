@@ -1,15 +1,16 @@
-jest.mock('../../src/ironlabs-router-client/IronlabsRouterClient');
+jest.mock('../../src/inferencelab-router-client/InferenceLabRouterClient');
 
-import type { IronlabsRouterClient } from '../../src/ironlabs-router-client/IronlabsRouterClient';
+import type { InferenceLabRouterClient } from '../../src/inferencelab-router-client/InferenceLabRouterClient';
 
-export const createMockRouterClient = (): jest.Mocked<IronlabsRouterClient> => {
-  return {
-    modelSelect: jest.fn(),
-  } as any;
-};
+export const createMockRouterClient =
+  (): jest.Mocked<InferenceLabRouterClient> => {
+    return {
+      modelSelect: jest.fn(),
+    } as any;
+  };
 
 export const setupRouterSuccess = (
-  mockRouter: jest.Mocked<IronlabsRouterClient>,
+  mockRouter: jest.Mocked<InferenceLabRouterClient>,
   provider = 'openai',
   model = 'gpt-4o-mini'
 ) => {
@@ -24,7 +25,7 @@ export const setupRouterSuccess = (
 };
 
 export const setupRouterError = (
-  mockRouter: jest.Mocked<IronlabsRouterClient>
+  mockRouter: jest.Mocked<InferenceLabRouterClient>
 ) => {
   mockRouter.modelSelect.mockResolvedValue({
     providers: [],
@@ -37,7 +38,7 @@ export const setupRouterError = (
 };
 
 export const setupRouterNetworkError = (
-  mockRouter: jest.Mocked<IronlabsRouterClient>
+  mockRouter: jest.Mocked<InferenceLabRouterClient>
 ) => {
   mockRouter.modelSelect.mockRejectedValue(new Error('Network error'));
 };

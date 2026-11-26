@@ -1,4 +1,4 @@
-const { IronaAI } = require('ironlabsai');
+const { InferenceLab } = require('inferencelab');
 
 const commonBody = {
   messages: [
@@ -41,7 +41,7 @@ async function CompletionsTest() {
     stream: true,
     temperature: 0.2,
   };
-  const sdkClient = await IronaAI.createInstance({
+  const sdkClient = await InferenceLab.createInstance({
     fallbackModels: ['openai/gpt-4o-mini'],
   });
   try {

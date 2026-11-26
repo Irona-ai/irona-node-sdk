@@ -5,7 +5,7 @@ import '../../mocks/provider-utils.mock';
 import { z } from 'zod';
 
 import { IronaAI } from '../../../src/index';
-import { IronlabsChatClient } from '../../../src/ironlabs-chat-client/IronlabsChatClient';
+import { InferenceLabChatClient } from '../../../src/inferencelab-chat-client/InferenceLabChatClient';
 import type { Config } from '../../../src/types';
 import {
   setupSuccessfulGeneration,
@@ -30,7 +30,7 @@ import {
 } from '../../utils/test-helpers';
 
 describe('Tools Support', () => {
-  let client: IronlabsChatClient;
+  let client: InferenceLabChatClient;
   let mockRouter: ReturnType<typeof createMockRouterClient>;
 
   beforeEach(() => {
@@ -42,7 +42,7 @@ describe('Tools Support', () => {
 
     mockRouter = createMockRouterClient();
     const config: Config = { apiKey: 'test-api-key' };
-    client = new IronlabsChatClient(config, mockRouter);
+    client = new InferenceLabChatClient(config, mockRouter);
   });
 
   describe('Completions with Tools', () => {
@@ -269,7 +269,7 @@ describe('IronaAI SDK Tools Integration', () => {
     const mockModelSelect = jest.fn().mockResolvedValue({
       providers: [{ provider: 'openai', model: 'gpt-4o-mini' }],
     });
-    (ironaAI as any).ironlabsRouter.modelSelect = mockModelSelect;
+    (ironaAI as any).router.modelSelect = mockModelSelect;
 
     const mockTool = {
       description: 'Test tool',

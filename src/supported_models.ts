@@ -1,5 +1,6 @@
 import axios from 'axios';
 
+import { getActiveModelCatalog } from './model_catalog';
 import { logger } from './utils/logger';
 
 interface ProviderInfo {
@@ -33,7 +34,41 @@ export async function updateProvidersFromGist(
     throw error;
   }
 }
+
+/**
+ * Whether `provider/model` is in the given catalog ids: by its own
+ * `provider/model` id, by its OpenRouter identifier (llm-pricing-info's
+ * `openrouter_identifier`), or, for `openrouter/<vendor>/<model>`, by the
+ * OpenRouter id itself.
+ */
+export function isInModelCatalog(
+  provider: string,
+  model: string,
+  catalog: Set<string>
+): boolean {
+  const own = `${provider}/${model}`.toLowerCase();
+  if (catalog.has(own)) {
+    return true;
+  }
+  if (
+    provider.toLowerCase() === 'openrouter' &&
+    catalog.has(model.toLowerCase())
+  ) {
+    return true;
+  }
+  const openRouterId = getOpenRouterIdentifier(provider, model);
+  return openRouterId !== null && catalog.has(openRouterId.toLowerCase());
+}
+
+/**
+ * With the InferenceLab model catalog gate on (default), the catalog is the
+ * allow-list. With MODEL_CATALOG_URL=off, the llm-pricing-info list decides.
+ */
 export function isSupportedModel(provider: string, model: string) {
+  const catalog = getActiveModelCatalog();
+  if (catalog !== null) {
+    return isInModelCatalog(provider, model, catalog);
+  }
   return PROVIDERS[provider]?.models.includes(model) ?? false;
 }
 

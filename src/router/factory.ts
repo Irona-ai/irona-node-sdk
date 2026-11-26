@@ -5,15 +5,15 @@
  *   api   — HTTP-based routing (any compatible endpoint)
  *   local — zero-latency, zero-cost classification (ClawRouter port)
  *
- * When no router config is provided, defaults to Irona's API router.
+ * When no router config is provided, defaults to InferenceLab's API router.
  *
  * Resolution order:
  * 1. config.router (explicit config)
  * 2. ROUTER_TYPE env var
- * 3. Default: Irona API router
+ * 3. Default: InferenceLab API router
  */
 
-import { IronlabsRouterClient } from '../ironlabs-router-client/IronlabsRouterClient';
+import { InferenceLabRouterClient } from '../inferencelab-router-client/InferenceLabRouterClient';
 import type { Config } from '../types';
 import { logger } from '../utils/logger';
 
@@ -51,7 +51,7 @@ export function resolveRouterConfig(
     return { type: 'local' };
   }
 
-  // Default: Irona API router (null signals "use built-in default")
+  // Default: InferenceLab API router (null signals "use built-in default")
   return null;
 }
 
@@ -59,8 +59,8 @@ export function createRouter(config: Config): Router {
   const routerConfig = resolveRouterConfig(config.router);
 
   if (routerConfig == null) {
-    logger.info('[RouterFactory] Using default Ironlabs API router');
-    return new IronlabsRouterClient(config);
+    logger.info('[RouterFactory] Using default InferenceLab API router');
+    return new InferenceLabRouterClient(config);
   }
 
   switch (routerConfig.type) {
@@ -78,8 +78,8 @@ export function createRouter(config: Config): Router {
 
     default:
       logger.info(
-        '[RouterFactory] Falling back to default Ironlabs API router'
+        '[RouterFactory] Falling back to default InferenceLab API router'
       );
-      return new IronlabsRouterClient(config);
+      return new InferenceLabRouterClient(config);
   }
 }

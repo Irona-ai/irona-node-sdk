@@ -3,7 +3,7 @@ import '../../mocks/ai-sdk.mock';
 import '../../mocks/supported-models.mock';
 import '../../mocks/provider-utils.mock';
 
-import { IronlabsChatClient } from '../../../src/ironlabs-chat-client/IronlabsChatClient';
+import { InferenceLabChatClient } from '../../../src/inferencelab-chat-client/InferenceLabChatClient';
 import type { Config } from '../../../src/types';
 import {
   mockStreamText,
@@ -28,7 +28,7 @@ import {
 // streaming + Perplexity path yields sources and never leaks an unhandled
 // rejection.
 describe('Perplexity streaming — url_citation sources', () => {
-  let client: IronlabsChatClient;
+  let client: InferenceLabChatClient;
   let mockRouter: ReturnType<typeof createMockRouterClient>;
 
   beforeEach(() => {
@@ -41,7 +41,7 @@ describe('Perplexity streaming — url_citation sources', () => {
 
     mockRouter = createMockRouterClient();
     const config: Config = { apiKey: 'test-api-key' };
-    client = new IronlabsChatClient(config, mockRouter);
+    client = new InferenceLabChatClient(config, mockRouter);
   });
 
   afterEach(() => {
@@ -95,7 +95,7 @@ describe('Perplexity streaming — url_citation sources', () => {
     const mockStream = setupSuccessfulStream(['hello']);
 
     // Must match the full set of settled promises the client guards in
-    // IronlabsChatClient (the `for (const settled of [...])` loop). Keep in sync:
+    // InferenceLabChatClient (the `for (const settled of [...])` loop). Keep in sync:
     // if the client wraps a new field, add it here so a dropped .catch() is caught.
     const guardedFields = [
       'content',

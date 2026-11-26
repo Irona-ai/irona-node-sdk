@@ -11,6 +11,6 @@
   "description": "",
   "dependencies": {
     "dotenv": "^16.4.5",
-    "ironlabsai": "^0.0.13"
+    "inferencelab": "^3.0.0"
   }
 }

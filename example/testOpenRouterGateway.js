@@ -4,16 +4,19 @@
  * Validates that reasoningEffort, search, and standard payloads
  * are correctly mapped and sent through the OpenRouter gateway.
  *
- * Requires: OPENROUTER_API_KEY set in environment or .env
+ * Requires: OPENROUTER_API_KEY and INFERENCELAB_API_KEY set in environment or .env
  */
 const { IronaAI } = require('ironlabsai');
 
-const OPENROUTER_API_KEY =
-  process.env.OPENROUTER_API_KEY ||
-  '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';
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const INFERENCELAB_API_KEY = process.env.INFERENCELAB_API_KEY;
 
-const INFERENCELAB_API_KEY =
-  process.env.INFERENCELAB_API_KEY || 'sk_4E61QXK1N7eKCfTHZ4J-yyGXWWeug7Ji';
+if (!OPENROUTER_API_KEY || !INFERENCELAB_API_KEY) {
+  console.error(
+    'Set OPENROUTER_API_KEY and INFERENCELAB_API_KEY before running this test.'
+  );
+  process.exit(1);
+}
 
 const gatewayConfig = {
   apiKey: INFERENCELAB_API_KEY,

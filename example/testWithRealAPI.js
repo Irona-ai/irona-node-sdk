@@ -11,8 +11,7 @@ async function testSingleModel() {
   console.log('Using: openai/gpt-4o-mini\n');
 
   const ironaAI = await IronaAI.createInstance({
-    apiKey:
-      process.env.INFERENCELAB_API_KEY || 'sk_4E61QXK1N7eKCfTHZ4J-yyGXWWeug7Ji',
+    apiKey: process.env.INFERENCELAB_API_KEY,
   });
 
   try {
@@ -37,8 +36,7 @@ async function testMultipleModels() {
   console.log('Using: openai/gpt-4o-mini, anthropic/claude-3-haiku-20240307\n');
 
   const ironaAI = await IronaAI.createInstance({
-    apiKey:
-      process.env.INFERENCELAB_API_KEY || 'sk_4E61QXK1N7eKCfTHZ4J-yyGXWWeug7Ji',
+    apiKey: process.env.INFERENCELAB_API_KEY,
   });
 
   try {

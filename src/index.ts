@@ -31,10 +31,13 @@ export class IronlabsAI {
     // Check for API key. INFERENCELAB_API_KEY is preferred; the legacy names
     // IRONLABS_API_KEY, IRONLABS_AI_API_KEY and IRONAAI_API_KEY still work as
     // fallbacks (in that order) and log a deprecation warning when used.
+    // An empty config.apiKey counts as unset, like an empty env var, so
+    // `apiKey: process.env.SOME_VAR` with SOME_VAR='' still falls back.
     const envKey = resolveApiKeyFromEnv();
-    const apiKey = config.apiKey ?? envKey.apiKey;
+    const hasConfigKey = config.apiKey !== undefined && config.apiKey !== '';
+    const apiKey = hasConfigKey ? config.apiKey : envKey.apiKey;
     if (
-      (config.apiKey ?? '') === '' &&
+      !hasConfigKey &&
       envKey.source !== undefined &&
       envKey.source !== API_KEY_ENV_VAR
     ) {
@@ -42,7 +45,7 @@ export class IronlabsAI {
         `${envKey.source} is deprecated. Set ${API_KEY_ENV_VAR} instead.`
       );
     }
-    if (!apiKey) {
+    if (apiKey === undefined || apiKey === '') {
       throw new MissingApiKeyError(
         "The API key is missing. Please provide the API key either through the 'INFERENCELAB_API_KEY' environment variable or the 'config.apiKey' property."
       );
@@ -58,6 +61,9 @@ export class IronlabsAI {
 
     const normalizedConfig: Config = {
       ...config,
+      // Hand the validated key to the router so modelSelect sends the same
+      // credential the constructor checked.
+      apiKey,
       baseUrl: config?.baseUrl ?? DEFAULT_BASE_URL,
       gateway: this.resolveGatewayConfig(config.gateway),
     };

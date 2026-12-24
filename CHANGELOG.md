@@ -10,6 +10,8 @@ The public brand moved to InferenceLab, so the SDK now reads the API key from `I
 
 - The "missing API key" error and the `.env.example`, README, examples and docs now name `INFERENCELAB_API_KEY`.
 - The default Irona router client previously read only `IRONLABS_AI_API_KEY`; it now uses the same fallback chain, so setting just `INFERENCELAB_API_KEY` (or any legacy name) works for `modelSelect()`.
+- The default router now sends the key the client was created with (`config.apiKey` or the resolved env var) instead of re-reading the environment, so `modelSelect()` always uses the same credential the constructor validated.
+- An empty `config.apiKey` now counts as unset and falls back to the env vars, the same as an empty env var.
 
 ## 2.1.4 — 2026-07-13
 

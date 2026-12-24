@@ -21,12 +21,19 @@ export { ModelInfo, ModelSelectResponse };
 const resources = '';
 
 export class IronlabsRouterClient extends Base implements Router {
+  private readonly apiKey?: string;
+
   constructor(config: Config) {
     super(config);
+    if (config.apiKey !== undefined && config.apiKey !== '') {
+      this.apiKey = config.apiKey;
+    }
   }
 
   async modelSelect(body: ModelSelectPayload): Promise<ModelSelectResponse> {
-    const { apiKey } = resolveApiKeyFromEnv();
+    // Prefer the key the client was built with; fall back to the env chain
+    // for callers that construct the router directly without one.
+    const apiKey = this.apiKey ?? resolveApiKeyFromEnv().apiKey;
     if (!apiKey) {
       throw new MissingApiKeyError(
         `The ${API_KEY_ENV_VAR} environment variable is missing or empty. Please ensure that ${API_KEY_ENV_VAR} is set in the environment variables.`

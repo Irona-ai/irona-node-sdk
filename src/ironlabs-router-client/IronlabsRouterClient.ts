@@ -5,6 +5,7 @@ import type { ModelSelectPayload } from '../schemas/modelSelect.schema';
 import { ModelSelectSchema } from '../schemas/modelSelect.schema';
 import { doesModelSupportMediaTypes } from '../supported_models';
 import type { Config } from '../types';
+import { API_KEY_ENV_VAR, resolveApiKeyFromEnv } from '../utils/apiKeyEnv';
 import { SUPPORTED_MODELS_DEFAULT_URL } from '../utils/constants';
 import { logger } from '../utils/logger';
 import {
@@ -20,15 +21,22 @@ export { ModelInfo, ModelSelectResponse };
 const resources = '';
 
 export class IronlabsRouterClient extends Base implements Router {
+  private readonly apiKey?: string;
+
   constructor(config: Config) {
     super(config);
+    if (config.apiKey !== undefined && config.apiKey !== '') {
+      this.apiKey = config.apiKey;
+    }
   }
 
   async modelSelect(body: ModelSelectPayload): Promise<ModelSelectResponse> {
-    const apiKey = process.env.IRONLABS_AI_API_KEY ?? '';
+    // Prefer the key the client was built with; fall back to the env chain
+    // for callers that construct the router directly without one.
+    const apiKey = this.apiKey ?? resolveApiKeyFromEnv().apiKey;
     if (!apiKey) {
       throw new MissingApiKeyError(
-        'The IRONLABS_AI_API_KEY environment variable is missing or empty. Please ensure that the IRONLABS_AI_API_KEY is set in the environment variables.'
+        `The ${API_KEY_ENV_VAR} environment variable is missing or empty. Please ensure that ${API_KEY_ENV_VAR} is set in the environment variables.`
       );
     }
     const validationResult = validateSchema(ModelSelectSchema, body);
